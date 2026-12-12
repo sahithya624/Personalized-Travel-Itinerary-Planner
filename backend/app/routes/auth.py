@@ -11,7 +11,7 @@ from app.schemas import (
 )
 from app.services.user import get_user_service
 from app.utils.auth import get_current_user_id
-from app.utils.errors import ValidationError, AuthenticationError
+from app.utils.errors import ValidationError, AuthenticationError, ServiceUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +27,8 @@ async def register(request: UserRegisterRequest):
         return user
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.message)
+    except ServiceUnavailableError as e:
+        raise HTTPException(status_code=503, detail=e.message)
     except Exception as e:
         logger.error(f"Registration error: {str(e)}")
         raise HTTPException(status_code=500, detail="Registration failed")

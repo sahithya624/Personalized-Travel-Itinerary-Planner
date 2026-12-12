@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { tripsAPI } from '../services/api'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import {
   ArrowLeft,
   ArrowRight,
@@ -23,6 +23,7 @@ import {
 export const CreateTrip = () => {
   const navigate = useNavigate()
   const location = useLocation()
+  const prefersReducedMotion = useReducedMotion()
   const [step, setStep] = useState(1)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -80,11 +81,35 @@ export const CreateTrip = () => {
   const handleSubmit = async (e) => {
     if (e) e.preventDefault()
     setError('')
+
+    const destination = formData.destination.trim()
+    const budget = Number(formData.budget_per_day)
+    if (!destination) {
+      setError('Please enter a destination')
+      setStep(1)
+      return
+    }
+    if (!formData.start_date || !formData.end_date) {
+      setError('Please choose both trip dates')
+      setStep(1)
+      return
+    }
+    if (formData.end_date < formData.start_date) {
+      setError('The end date must be on or after the start date')
+      setStep(1)
+      return
+    }
+    if (!Number.isFinite(budget) || budget <= 0) {
+      setError('Please enter a daily budget greater than zero')
+      setStep(3)
+      return
+    }
+
     setLoading(true)
 
     try {
       const response = await tripsAPI.createTrip({
-        destination: formData.destination,
+        destination,
         start_date: formData.start_date,
         end_date: formData.end_date,
         preferences: {
@@ -92,7 +117,7 @@ export const CreateTrip = () => {
           interests: formData.interests,
           group_size: parseInt(formData.group_size),
           pace: formData.pace,
-          budget_per_day_inr: parseFloat(formData.budget_per_day),
+          budget_per_day_inr: budget,
           dietary_restrictions: formData.dietary_restrictions,
           mobility_concerns: formData.mobility_concerns,
         }
@@ -136,8 +161,10 @@ export const CreateTrip = () => {
         <div className="w-24" /> {/* Spacer */}
       </header>
 
-      <main className="grow flex flex-col items-center justify-center p-6 md:p-12 relative z-10">
-        <div className="max-w-4xl w-full">
+      <main className="relative z-10 flex grow flex-col items-center justify-center p-4 pb-28 sm:p-6 sm:pb-28 lg:p-10">
+        <div className="grid w-full max-w-7xl items-center gap-8 xl:grid-cols-[minmax(0,1.45fr)_minmax(340px,0.85fr)] xl:gap-10">
+          <section className="min-w-0">
+          <div className="max-w-4xl w-full">
           {/* Top Wizard Steps */}
           <div className="flex justify-between mb-12 max-w-2xl mx-auto relative">
             <div className="absolute top-[22px] left-0 w-full h-[2px] bg-gray-100 -z-10" />
@@ -309,6 +336,8 @@ export const CreateTrip = () => {
                         <input
                           type="number"
                           name="budget_per_day"
+                          min="1"
+                          step="1"
                           value={formData.budget_per_day}
                           onChange={handleInputChange}
                           className="w-full pl-14 pr-6 py-5 bg-gray-50/50 border border-gray-100 rounded-2xl focus:outline-none focus:border-primary/20 transition-all font-bold"
@@ -370,6 +399,29 @@ export const CreateTrip = () => {
               </div>
             </motion.div>
           </AnimatePresence>
+          </div>
+          </section>
+
+          <motion.aside
+            initial={prefersReducedMotion ? false : { opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.65, ease: 'easeOut' }}
+            className="relative flex min-h-[320px] flex-col items-center justify-center px-4 py-8 text-center sm:px-6 xl:min-h-0"
+          >
+            <motion.img
+              src="/images/create-trip-beach-bus.jpeg"
+              alt="A cheerful yellow travel bus beside a palm tree, suitcase, and beach lifebuoy"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, y: [0, -7, 0] }}
+              transition={prefersReducedMotion
+                ? { duration: 0 }
+                : { opacity: { duration: 0.55 }, y: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' } }}
+              className="relative z-10 h-auto w-full max-w-[430px] rounded-2xl object-contain"
+            />
+            <p className="relative z-10 mt-5 text-sm font-semibold tracking-wide text-[#36779E] sm:text-base">
+              A little sunshine for your next trip
+            </p>
+          </motion.aside>
         </div>
       </main>
 

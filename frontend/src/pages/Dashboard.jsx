@@ -11,9 +11,7 @@ import {
   TrendingUp,
   Clock,
   Compass,
-  ArrowRight,
-  Archive,
-  Share2
+  ArrowRight
 } from 'lucide-react'
 import { Sidebar } from '../components/Sidebar'
 import { TopBar } from '../components/TopBar'
@@ -23,7 +21,6 @@ export const Dashboard = () => {
   const navigate = useNavigate()
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState('All')
 
   useEffect(() => {
     fetchTrips()
@@ -52,17 +49,9 @@ export const Dashboard = () => {
     }
   }
 
-  const filteredTrips = trips.filter(trip => {
-    if (activeTab === 'All') return true
-    if (activeTab === 'Archived') return trip.is_archived
-    if (activeTab === 'Shared') return trip.is_shared
-    return true
-  })
-
   const stats = [
     { label: 'Total Trips', value: trips.length, icon: <Compass className="w-5 h-5" />, color: 'bg-primary/10 text-primary' },
     { label: 'Destinations', value: [...new Set(trips.map(t => t.destination))].length, icon: <MapPin className="w-5 h-5" />, color: 'bg-secondary/10 text-secondary-dark' },
-    { label: 'Upcoming', value: trips.filter(t => new Date(t.start_date) > new Date()).length, icon: <Calendar className="w-5 h-5" />, color: 'bg-accent/10 text-accent-dark' },
   ]
 
   return (
@@ -88,7 +77,7 @@ export const Dashboard = () => {
           </div>
 
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+          <div className="mb-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {stats.map((stat, i) => (
               <motion.div
                 key={i}
@@ -109,23 +98,7 @@ export const Dashboard = () => {
           </div>
 
           {/* Trips Content */}
-          <div className="mb-8 flex items-center justify-between">
-            <h2 className="text-xl font-bold text-text-main">Your Itineraries</h2>
-            <div className="flex gap-2">
-              {['All', 'Shared', 'Archived'].map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px - 5 py - 2 text - xs font - bold rounded - full transition - all duration - 300 ${activeTab === tab
-                    ? 'bg-primary text-white shadow-lg shadow-primary/20 scale-105'
-                    : 'bg-white text-text-muted border border-gray-100 hover:border-primary/20 hover:text-primary shadow-sm'
-                    } `}
-                >
-                  {tab}
-                </button>
-              ))}
-            </div>
-          </div>
+          <h2 className="mb-8 text-xl font-bold text-text-main">Your Itineraries</h2>
 
           {loading ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -133,36 +106,28 @@ export const Dashboard = () => {
                 <div key={i} className="h-64 bg-gray-50 rounded-[2rem] animate-pulse" />
               ))}
             </div>
-          ) : filteredTrips.length === 0 ? (
+          ) : trips.length === 0 ? (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="card-premium p-16 text-center border-dashed border-2 border-gray-200 bg-white/50 backdrop-blur-sm"
             >
               <div className="w-20 h-20 bg-gray-50 text-gray-300 rounded-3xl flex items-center justify-center mx-auto mb-6">
-                {activeTab === 'Archived' ? <Archive className="w-10 h-10" /> : activeTab === 'Shared' ? <Share2 className="w-10 h-10" /> : <MapPin className="w-10 h-10" />}
+                <MapPin className="w-10 h-10" />
               </div>
-              <h3 className="text-2xl font-bold text-text-main mb-2">No {activeTab.toLowerCase()} trips found</h3>
-              <p className="text-text-muted mb-8 max-w-xs mx-auto">
-                {activeTab === 'All'
-                  ? "Your travel map is empty. Let's start by planning your first grand adventure."
-                  : activeTab === 'Archived'
-                    ? "You haven't archived any trips yet. Keep your workspace clean by moving past trips here."
-                    : "Collaborate with friends to see shared itineraries here."}
-              </p>
-              {activeTab === 'All' && (
-                <button
-                  onClick={() => navigate('/create-trip')}
-                  className="btn-secondary"
-                >
-                  Create My First Itinerary
-                </button>
-              )}
+              <h3 className="text-2xl font-bold text-text-main mb-2">No trips yet</h3>
+              <p className="text-text-muted mb-8 max-w-xs mx-auto">Your travel map is empty. Let's start by planning your first grand adventure.</p>
+              <button
+                onClick={() => navigate('/create-trip')}
+                className="btn-secondary"
+              >
+                Create My First Itinerary
+              </button>
             </motion.div>
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
               <AnimatePresence mode='popLayout'>
-                {filteredTrips.map((trip, idx) => (
+                {trips.map((trip) => (
                   <motion.div
                     key={trip.id}
                     layout
@@ -172,7 +137,7 @@ export const Dashboard = () => {
                     transition={{ duration: 0.3 }}
                     whileHover={{ y: -5 }}
                     className="card-premium overflow-hidden group cursor-pointer"
-                    onClick={() => navigate(`/ trip / ${trip.id} `)}
+                    onClick={() => navigate(`/trip/${trip.id}`)}
                   >
                     <div className="relative h-48 bg-gray-100 overflow-hidden">
                       <img

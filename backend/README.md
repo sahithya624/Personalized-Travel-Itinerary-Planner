@@ -1,96 +1,20 @@
-# Backend - Travel Itinerary Planner
+# Travel Planner Backend
 
-FastAPI backend for the AI-powered travel itinerary planner.
+The backend runs locally with FastAPI, SQLite, and a built in itinerary generator. It does not need Supabase credentials or an AI API key for local development.
 
-## Quick Start
+## Run locally on Windows
 
-```bash
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env
-# Edit .env with your configuration
+```powershell
+cd backend
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 python -m uvicorn app.main:app --reload
 ```
 
-## Structure
+The database is created at `backend/data/travel_planner.db` on first startup. The API docs are at <http://localhost:8000/docs> and the health check is <http://localhost:8000/health>.
 
-- `app/main.py` - FastAPI application entry point
-- `app/routes/` - API route handlers
-- `app/services/` - Business logic and AI orchestration
-- `app/schemas/` - Pydantic request/response models
-- `app/db/` - Database connections
-- `app/prompts/` - LLM prompt templates
-- `app/utils/` - Utilities and error handling
+For macOS/Linux, create and activate the virtual environment with `python3 -m venv .venv` and `source .venv/bin/activate`, then use the same install and startup commands.
 
-## Configuration
-
-See `.env.example` for all configuration options.
-
-Key variables:
-- `SUPABASE_URL` - Your Supabase project URL
-- `GROQ_API_KEY` - Groq API key for AI generation
-- `SECRET_KEY` - JWT secret key (change in production!)
-
-## API Endpoints
-
-- `POST /auth/register` - User registration
-- `POST /auth/login` - User login
-- `POST /trips` - Create trip
-- `GET /trips` - List trips
-- `GET /trips/{id}` - Get trip details
-- `POST /trips/{id}/generate-itinerary` - Generate AI itinerary
-
-See [API.md](../API.md) for full documentation.
-
-## Environment Setup
-
-### Supabase
-1. Create project at https://supabase.com
-2. Run schema from `database/schema.sql`
-3. Get URL and keys from Settings → API
-
-### Groq (Recommended)
-1. Get API key at https://console.groq.com
-2. Set `GROQ_API_KEY` in `.env`
-
-### Alternative Providers
-- HuggingFace: `AI_PROVIDER=huggingface`
-- Ollama: `AI_PROVIDER=ollama` (local)
-
-## Development
-
-```bash
-# Start with auto-reload
-python -m uvicorn app.main:app --reload
-
-# View API docs
-curl http://localhost:8000/docs
-
-# Health check
-curl http://localhost:8000/health
-```
-
-## Dependencies
-
-See `requirements.txt` for all dependencies.
-
-Key packages:
-- `fastapi` - Web framework
-- `uvicorn` - ASGI server
-- `supabase` - Database client
-- `pydantic` - Data validation
-- `python-jose` - JWT tokens
-- `groq` - Groq API client
-
-## Production
-
-See [DEPLOYMENT.md](../DEPLOYMENT.md) for deployment instructions.
-
-Key checklist:
-- [ ] Set `DEBUG=False`
-- [ ] Generate strong `SECRET_KEY`
-- [ ] Configure CORS
-- [ ] Set up error logging
-- [ ] Enable database backups
-- [ ] Monitor API usage
+Set `AI_PROVIDER=mock` for the offline generator. Groq, HuggingFace, and Ollama are optional provider settings. Supabase is not needed for this local version.

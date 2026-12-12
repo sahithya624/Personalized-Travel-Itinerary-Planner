@@ -2,6 +2,8 @@
 
 import logging
 import json
+import re
+from datetime import date, timedelta
 from typing import Optional
 from abc import ABC, abstractmethod
 from app.config import get_settings
@@ -17,6 +19,44 @@ class LLMProvider(ABC):
     async def generate(self, system_prompt: str, user_prompt: str) -> str:
         """Generate text using the LLM."""
         pass
+
+
+class LocalProvider(LLMProvider):
+    """Deterministic itinerary provider so the app works without API keys."""
+
+    async def generate(self, system_prompt: str, user_prompt: str) -> str:
+        match = re.search(r"Create a detailed (.+?) itinerary from (\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})", user_prompt)
+        if not match:
+            raise AIGenerationError("Could not read destination and dates from the itinerary request")
+
+        destination, start_text, end_text = match.groups()
+        start_date, end_date = date.fromisoformat(start_text), date.fromisoformat(end_text)
+        duration = (end_date - start_date).days + 1
+        interests = self._extract(user_prompt, r"Primary Interests: (.+)") or "local culture"
+        style = self._extract(user_prompt, r"Travel Style: (.+)") or "Cultural"
+        budget = self._extract(user_prompt, r"Daily Budget: [^\d]*(\d+(?:\.\d+)?)") or "5000"
+
+        days = []
+        for index in range(duration):
+            current_date = start_date + timedelta(days=index)
+            theme = interests.split(",")[index % max(1, len(interests.split(",")))].strip()
+            days.append({
+                "day": index + 1,
+                "date": current_date.isoformat(),
+                "morning": f"Explore a local landmark in {destination} with a focus on {theme}.",
+                "afternoon": f"Discover a neighborhood market or cultural site in {destination}.",
+                "evening": f"Take a relaxed evening walk and enjoy a local viewpoint in {destination}.",
+                "food_recommendations": f"Choose a well-reviewed local restaurant in {destination} that suits your {style.lower()} travel style.",
+                "accommodation_info": f"Look for well-reviewed accommodation near central {destination} with convenient transit access.",
+                "transport_tips": "Check local transit routes and operating hours before setting out; use licensed taxis for late trips.",
+                "estimated_cost_inr": float(budget),
+            })
+        return json.dumps({"days": days})
+
+    @staticmethod
+    def _extract(text: str, pattern: str) -> str | None:
+        match = re.search(pattern, text)
+        return match.group(1).strip() if match else None
 
 
 class GroqProvider(LLMProvider):
@@ -126,14 +166,19 @@ class AIOrchestrator:
         """Initialize the configured LLM provider."""
         provider = settings.ai_provider.lower()
 
+        if provider in {"mock", "local"}:
+            return LocalProvider()
+
         if provider == "groq":
             if not settings.groq_api_key:
-                raise AIGenerationError("Groq API key not configured")
+                logger.warning("Groq API key not configured; using local itinerary generation")
+                return LocalProvider()
             return GroqProvider(settings.groq_api_key)
 
         elif provider == "huggingface":
             if not settings.huggingface_api_key:
-                raise AIGenerationError("HuggingFace API key not configured")
+                logger.warning("HuggingFace API key not configured; using local itinerary generation")
+                return LocalProvider()
             return HuggingFaceProvider(settings.huggingface_api_key)
 
         elif provider == "ollama":

@@ -2,10 +2,14 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { authAPI } from '../services/api'
 import { useAuthStore } from '../store/store'
-import { motion } from 'framer-motion'
-import { Mail, Lock, User, ArrowLeft, Globe, Sparkles, Check } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Mail, Lock, User, Globe, Sparkles, Check } from 'lucide-react'
+import { AnimatedWorldMap } from '../components/AnimatedWorldMap'
+import { PageTransitionLink, usePageTransition } from '../components/PageTransition'
 
 export const Register = () => {
+  const { isTransitioning, isRevealing } = usePageTransition()
+  const prefersReducedMotion = useReducedMotion()
   const navigate = useNavigate()
   const { setToken, setUser } = useAuthStore()
   const [formData, setFormData] = useState({
@@ -26,6 +30,15 @@ export const Register = () => {
     e.preventDefault()
     setError('')
 
+    if (formData.name.trim().length < 2) {
+      setError('Name must be at least 2 characters long')
+      return
+    }
+    if (formData.password.length < 8) {
+      setError('Password must be at least 8 characters long')
+      return
+    }
+
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match')
       return
@@ -34,21 +47,25 @@ export const Register = () => {
     setLoading(true)
     try {
       const response = await authAPI.register({
-        name: formData.name,
-        email: formData.email,
+        name: formData.name.trim(),
+        email: formData.email.trim(),
         password: formData.password,
       })
 
       // Auto-login after registration
       const loginResponse = await authAPI.login({
-        email: formData.email,
+        email: formData.email.trim(),
         password: formData.password,
       })
 
       setToken(loginResponse.data.access_token)
-      setUser({ id: loginResponse.data.user_id, email: formData.email, name: formData.name })
+      setUser({ id: loginResponse.data.user_id, email: formData.email.trim(), name: formData.name.trim() })
       localStorage.setItem('token', loginResponse.data.access_token)
-      localStorage.setItem('user', JSON.stringify({ id: loginResponse.data.user_id }))
+      localStorage.setItem('user', JSON.stringify({
+        id: loginResponse.data.user_id,
+        email: formData.email.trim(),
+        name: formData.name.trim(),
+      }))
 
       navigate('/dashboard')
     } catch (err) {
@@ -66,30 +83,36 @@ export const Register = () => {
   ]
 
   return (
-    <div className="min-h-screen bg-white flex flex-col md:flex-row">
+    <div className="flex min-h-screen flex-col bg-slate-950 text-white md:flex-row">
       {/* Left Side: Illustration & Branding */}
-      <div className="hidden md:flex md:w-1/2 bg-slate-900 relative overflow-hidden items-center justify-center p-12">
-        <div className="absolute top-0 left-0 w-full h-full opacity-20 pointer-events-none">
-          <div className="absolute top-[-10%] right-[-10%] w-[50%] h-[50%] bg-secondary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary rounded-full blur-[120px]" />
-        </div>
+      <div className="relative flex min-h-[300px] items-center justify-center overflow-hidden p-8 sm:p-12 md:min-h-screen md:w-1/2">
+        <AnimatedWorldMap />
 
         <div className="relative z-10 max-w-lg">
+          <motion.img
+            src="/images/chibi-travel-adventure.gif"
+            alt="Illustrated travelers walking with suitcases through a bright travel destination"
+            loading="eager"
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.7, ease: 'easeOut' }}
+            className="mx-auto mb-6 block aspect-[3/2] w-full max-w-[390px] rounded-3xl border border-white/35 object-cover shadow-2xl shadow-slate-950/35"
+          />
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/5 border border-white/10 text-white/60 text-xs font-bold mb-12 backdrop-blur-md"
+            className="mb-8 inline-flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/30 px-4 py-2 text-xs font-bold text-sky-100/80 backdrop-blur-sm"
           >
-            <Sparkles className="w-4 h-4 text-secondary" /> JOIN THE FUTURE OF TRAVEL
+            <Sparkles className="w-4 h-4 text-emerald-200" /> JOIN THE FUTURE OF TRAVEL
           </motion.div>
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-5xl font-extrabold text-white mb-8 leading-tight"
+            className="mb-8 text-4xl font-extrabold leading-tight text-white drop-shadow-lg sm:text-5xl"
           >
-            Start your <span className="text-secondary italic">limitless</span> exploration today.
+            Start your <span className="text-emerald-200 italic">limitless</span> exploration today.
           </motion.h2>
 
           <motion.div
@@ -100,38 +123,24 @@ export const Register = () => {
           >
             {benefits.map((benefit, i) => (
               <div key={i} className="flex items-center gap-4">
-                <div className="w-6 h-6 rounded-full bg-secondary/20 flex items-center justify-center border border-secondary/30">
-                  <Check className="w-3 h-3 text-secondary" />
+                <div className="flex h-6 w-6 items-center justify-center rounded-full border border-emerald-200/30 bg-emerald-200/15">
+                  <Check className="h-3 w-3 text-emerald-200" />
                 </div>
-                <p className="text-white/70 font-medium">{benefit}</p>
+                <p className="font-medium text-white/85">{benefit}</p>
               </div>
             ))}
           </motion.div>
 
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.6 }}
-            className="mt-16 p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-sm"
-          >
-            <div className="flex items-center gap-4">
-              <div className="flex -space-x-3">
-                {[1, 2, 3, 4].map(i => (
-                  <img key={i} src={`https://i.pravatar.cc/100?img=${i + 10}`} className="w-10 h-10 rounded-full border-2 border-slate-900" alt="user" />
-                ))}
-              </div>
-              <p className="text-sm font-bold text-white/60">Joined by <span className="text-white">50,000+</span> travelers</p>
-            </div>
-          </motion.div>
         </div>
       </div>
 
       {/* Right Side: Register Form */}
-      <div className="flex-1 flex items-center justify-center p-8 md:p-12 overflow-y-auto">
+      <div className="flex flex-1 items-center justify-center overflow-y-auto border-slate-200/80 bg-gradient-to-br from-slate-50 via-sky-50 to-white p-8 text-slate-900 md:border-l md:p-12">
         <div className="w-full max-w-md py-12">
           <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
+            initial={isTransitioning ? { opacity: 0, y: 24 } : { opacity: 1, y: 0 }}
+            animate={isRevealing ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.75, ease: 'easeOut' }}
             className="space-y-8"
           >
             <div className="flex justify-between items-center mb-12">
@@ -139,20 +148,20 @@ export const Register = () => {
                 <div className="p-2 bg-primary text-white rounded-xl group-hover:bg-primary-dark transition-colors">
                   <Globe className="w-6 h-6" />
                 </div>
-                <span className="text-xl font-bold tracking-tight">Travel<span className="text-primary">Planner</span></span>
+                <span className="text-xl font-bold tracking-tight text-slate-900">Travel<span className="text-sky-600">Planner</span></span>
               </Link>
             </div>
 
             <div className="space-y-3">
-              <h1 className="text-4xl font-extrabold text-text-main tracking-tight">Create your account</h1>
-              <p className="text-text-muted font-medium">Join us and start planning your dream trip.</p>
+              <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Your Journey Begins Here!</h1>
+              <p className="font-medium text-slate-600">Let's plan something unforgettable.</p>
             </div>
 
             {error && (
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                className="p-4 bg-red-50 border border-red-100 rounded-2xl text-red-600 text-sm font-bold"
+                className="rounded-2xl border border-red-300/25 bg-red-400/10 p-4 text-sm font-bold text-red-200"
               >
                 {error}
               </motion.div>
@@ -160,31 +169,32 @@ export const Register = () => {
 
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
-                <label className="text-xs font-black text-text-muted uppercase tracking-widest px-1">Full Name</label>
+                <label className="px-1 text-xs font-black uppercase tracking-widest text-slate-600">Full Name</label>
                 <div className="relative group">
-                  <User className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                  <User className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-sky-600" />
                   <input
                     type="text"
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    className="w-full pl-12 pr-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary/20 transition-all font-bold"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/90 py-4 pl-12 pr-6 font-semibold text-slate-900 shadow-sm shadow-slate-900/[0.03] placeholder:text-slate-400 transition-all focus:border-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-400/15"
                     placeholder="John Doe"
                     required
+                    minLength={2}
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-black text-text-muted uppercase tracking-widest px-1">Email Address</label>
+                <label className="px-1 text-xs font-black uppercase tracking-widest text-slate-600">Email Address</label>
                 <div className="relative group">
-                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                  <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-sky-600" />
                   <input
                     type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full pl-12 pr-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary/20 transition-all font-bold"
+                    className="w-full rounded-2xl border border-slate-200 bg-white/90 py-4 pl-12 pr-6 font-semibold text-slate-900 shadow-sm shadow-slate-900/[0.03] placeholder:text-slate-400 transition-all focus:border-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-400/15"
                     placeholder="name@company.com"
                     required
                   />
@@ -193,31 +203,32 @@ export const Register = () => {
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <label className="text-xs font-black text-text-muted uppercase tracking-widest px-1">Password</label>
+                  <label className="px-1 text-xs font-black uppercase tracking-widest text-slate-600">Password</label>
                   <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-sky-600" />
                     <input
                       type="password"
                       name="password"
                       value={formData.password}
                       onChange={handleChange}
-                      className="w-full pl-12 pr-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary/20 transition-all font-bold text-sm"
-                      placeholder="••••••••"
+                      className="w-full rounded-2xl border border-slate-200 bg-white/90 py-4 pl-12 pr-6 text-sm font-semibold text-slate-900 shadow-sm shadow-slate-900/[0.03] placeholder:text-slate-400 transition-all focus:border-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-400/15"
+                      placeholder="Create a password"
                       required
+                      minLength={8}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-xs font-black text-text-muted uppercase tracking-widest px-1">Confirm</label>
+                  <label className="px-1 text-xs font-black uppercase tracking-widest text-slate-600">Confirm password</label>
                   <div className="relative group">
-                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 group-focus-within:text-primary transition-colors" />
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400 transition-colors group-focus-within:text-sky-600" />
                     <input
                       type="password"
                       name="confirmPassword"
                       value={formData.confirmPassword}
                       onChange={handleChange}
-                      className="w-full pl-12 pr-6 py-4 bg-gray-50 border border-gray-100 rounded-2xl focus:outline-none focus:ring-4 focus:ring-primary/5 focus:border-primary/20 transition-all font-bold text-sm"
-                      placeholder="••••••••"
+                      className="w-full rounded-2xl border border-slate-200 bg-white/90 py-4 pl-12 pr-6 text-sm font-semibold text-slate-900 shadow-sm shadow-slate-900/[0.03] placeholder:text-slate-400 transition-all focus:border-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-400/15"
+                      placeholder="Confirm your password"
                       required
                     />
                   </div>
@@ -233,12 +244,12 @@ export const Register = () => {
               </button>
             </form>
 
-            <div className="pt-8 text-center border-t border-gray-50">
-              <p className="text-text-muted font-medium">
+            <div className="border-t border-white/10 pt-8 text-center">
+              <p className="font-medium text-slate-600">
                 Already have an account?{' '}
-                <Link to="/login" className="text-primary font-bold hover:text-primary-dark transition-colors">
+                <PageTransitionLink to="/login" className="font-bold text-sky-700 transition-colors hover:text-sky-800">
                   Sign In
-                </Link>
+                </PageTransitionLink>
               </p>
             </div>
           </motion.div>

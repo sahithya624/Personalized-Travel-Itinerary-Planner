@@ -1,9 +1,35 @@
-import React from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Map, Zap, MapPin, Watch, ShieldCheck, Globe, Star } from 'lucide-react'
-import { motion } from 'framer-motion'
+﻿import React, { useEffect, useState } from 'react'
+import { PageTransitionLink } from '../components/PageTransition'
+import { Zap, MapPin, Watch, Globe, Instagram, Facebook } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { AnimatedWorldMap } from '../components/AnimatedWorldMap'
 
 export const Landing = () => {
+  const prefersReducedMotion = useReducedMotion()
+  const [activeSection, setActiveSection] = useState('')
+  useEffect(() => {
+    const sections = ['features', 'how-it-works', 'about-us', 'contact-us']
+      .map((sectionId) => document.getElementById(sectionId))
+      .filter(Boolean)
+
+    if (!('IntersectionObserver' in window) || sections.length === 0) return undefined
+
+    const observer = new IntersectionObserver((entries) => {
+      const visibleSections = entries
+        .filter((entry) => entry.isIntersecting)
+        .sort((a, b) => Math.abs(a.boundingClientRect.top) - Math.abs(b.boundingClientRect.top))
+
+      if (visibleSections[0]) setActiveSection(visibleSections[0].target.id)
+    }, { rootMargin: '-20% 0px -60% 0px', threshold: 0 })
+
+    sections.forEach((section) => observer.observe(section))
+    return () => observer.disconnect()
+  }, [])
+
+  const navLinkClass = (sectionId) => `relative rounded-full px-3 py-2 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 ${
+    activeSection === sectionId ? 'bg-white/10 text-sky-200' : 'text-white/80 hover:text-white'
+  }`
+
   const features = [
     {
       icon: <Zap className="w-6 h-6" />,
@@ -16,7 +42,7 @@ export const Landing = () => {
       description: 'Minimized travel time and maximum experience with algorithmically optimized routes.',
     },
     {
-      icon: <span className="text-2xl font-black">₹</span>,
+      icon: <span className="text-2xl font-black">â‚¹</span>,
       title: 'Budget-Conscious',
       description: 'Stay within your budget with real-time INR cost estimations and smart recommendations.',
     },
@@ -24,6 +50,45 @@ export const Landing = () => {
       icon: <Watch className="w-6 h-6" />,
       title: 'Time Management',
       description: 'Perfect pacing for your travel style - choose between relaxed, moderate, or fast tracks.',
+    },
+  ]
+
+  const teamMembers = [
+    {
+      initials: 'GN',
+      name: 'G. Nagasahithya',
+      description: 'Brings the big picture into focus, turning travel inspiration into plans that feel clear, personal, and full of possibility.',
+    },
+    {
+      initials: 'GL',
+      name: 'G. Likhitha',
+      description: 'Cares about the details that make a journey feel effortless, from the first idea to the final itinerary.',
+    },
+    {
+      initials: 'BS',
+      name: 'B. Saritha',
+      description: 'Keeps travelers at the heart of the experience, making each plan feel welcoming, practical, and memorable.',
+    },
+  ]
+
+  const planningSteps = [
+    {
+      number: '01',
+      title: 'Share your plans',
+      description: 'Choose where and when you want to travel, along with your group size and daily budget.',
+      icon: <MapPin className="h-6 w-6" />,
+    },
+    {
+      number: '02',
+      title: 'Make it your style',
+      description: 'Pick the pace, travel style, and interests that make a trip feel like yours.',
+      icon: <Globe className="h-6 w-6" />,
+    },
+    {
+      number: '03',
+      title: 'Explore your itinerary',
+      description: 'Get a day-by-day plan with activity ideas, local food suggestions, and practical tips.',
+      icon: <Zap className="h-6 w-6" />,
     },
   ]
 
@@ -43,139 +108,151 @@ export const Landing = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background relative selection:bg-primary/20">
-      {/* Background Decorative Elements */}
-      <div className="absolute top-0 inset-x-0 h-[800px] overflow-hidden pointer-events-none">
-        <div className="absolute -top-[10%] -left-[10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
-        <div className="absolute top-[5%] -right-[5%] w-[30%] h-[30%] bg-accent/10 rounded-full blur-[100px]" />
-        <div className="absolute top-[20%] left-1/2 -translate-x-1/2 w-[50%] h-[50%] bg-secondary/10 rounded-full blur-[150px]" />
+    <div className="relative isolate min-h-screen text-white selection:bg-primary/30">
+      <div
+        className="fixed inset-0 z-0 overflow-hidden bg-slate-950 pointer-events-none"
+        aria-hidden="true"
+      >
+        <AnimatedWorldMap className="scale-110" showOverlay={false} />
+        <div className="absolute inset-0 bg-slate-950/55" />
+        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/25 via-transparent to-slate-950/80" />
+        <div className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-slate-950/45 via-transparent to-transparent" />
       </div>
-
       {/* Navigation */}
-      <nav className="fixed top-0 w-full z-50 px-6 py-4">
+      <nav className="fixed inset-x-0 top-0 z-50 w-full px-6 py-4">
         <div className="max-w-7xl mx-auto">
-          <div className="glass px-6 py-3 rounded-3xl flex justify-between items-center bg-white/40 border-white/40">
+          <div className="flex items-center justify-between rounded-3xl border border-transparent bg-transparent px-6 py-3 shadow-none">
             <div className="flex items-center space-x-2 group cursor-pointer">
               <div className="p-2 bg-primary text-white rounded-xl shadow-lg shadow-primary/20 transition-transform group-hover:rotate-12">
                 <Globe className="w-5 h-5" />
               </div>
-              <span className="text-xl font-bold text-text-main tracking-tight">Travel<span className="text-primary">Planner</span></span>
+              <span className="text-xl font-bold text-white tracking-tight">Travel<span className="text-primary">Planner</span></span>
             </div>
 
             <div className="hidden md:flex items-center space-x-8">
-              <a href="#features" className="nav-link">Features</a>
-              <a href="#how-it-works" className="nav-link">How it works</a>
-              <a href="#testimonials" className="nav-link">Testimonials</a>
+              <a
+                href="#features"
+                className={navLinkClass('features')}
+                aria-current={activeSection === 'features' ? 'location' : undefined}
+                onClick={() => setActiveSection('features')}
+              >Features</a>
+              <a
+                href="#how-it-works"
+                className={navLinkClass('how-it-works')}
+                aria-current={activeSection === 'how-it-works' ? 'location' : undefined}
+                onClick={() => setActiveSection('how-it-works')}
+              >How it works</a>
+              <a
+                href="#about-us"
+                className={navLinkClass('about-us')}
+                aria-current={activeSection === 'about-us' ? 'location' : undefined}
+                onClick={() => setActiveSection('about-us')}
+              >About Us</a>
+              <a
+                href="#contact-us"
+                className={navLinkClass('contact-us')}
+                aria-current={activeSection === 'contact-us' ? 'location' : undefined}
+                onClick={() => setActiveSection('contact-us')}
+              >Contact Us</a>
             </div>
 
             <div className="flex items-center space-x-4">
-              <Link to="/login" className="nav-link text-sm font-bold">Sign In</Link>
-              <Link to="/register" className="btn-primary py-2 px-5 text-sm shadow-none">
+              <PageTransitionLink to="/login" className="text-white/85 hover:text-white text-sm font-bold transition-colors">Sign In</PageTransitionLink>
+              <PageTransitionLink to="/register" className="btn-primary py-2 px-5 text-sm shadow-none">
                 Get Started
-              </Link>
+              </PageTransitionLink>
             </div>
           </div>
         </div>
       </nav>
 
       {/* Hero Section */}
-      <section className="pt-48 pb-32 px-6">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
+      <section className="relative z-10 flex min-h-[min(860px,100svh)] items-center overflow-hidden bg-transparent px-6 pb-20 pt-32">
+        <div className="absolute left-[-8rem] top-1/4 -z-10 h-80 w-80 rounded-full bg-sky-400/15 blur-[120px]" />
+        <div className="max-w-7xl mx-auto w-full">
+          <div className="grid lg:grid-cols-[1.1fr_0.9fr] gap-10 lg:gap-16 items-center">
             <motion.div
-              initial={{ opacity: 0, x: -30 }}
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -30 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
+              className="max-w-2xl p-1 sm:p-3 md:p-5"
             >
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold mb-6">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-sky-200 text-xs font-bold mb-6">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+                  {!prefersReducedMotion && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-sky-300 opacity-75"></span>}
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-sky-300"></span>
                 </span>
                 AI-POWERED EXPLORATION
               </div>
-              <h1 className="text-6xl lg:text-7xl font-extrabold text-text-main leading-[1.1] mb-6 tracking-tight">
+              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold text-white leading-[1.08] mb-6 tracking-tight drop-shadow-lg">
                 Plan your next <br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-primary/80 to-secondary italic">adventure</span> in seconds.
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-cyan-200 to-emerald-200 italic">adventure</span> in seconds.
               </h1>
-              <p className="text-lg text-text-muted mb-10 max-w-lg leading-relaxed">
+              <p className="text-lg sm:text-xl text-white/85 mb-10 max-w-lg leading-relaxed drop-shadow">
                 The most advanced AI travel companion that handles the complexity of planning so you can focus on the experience.
               </p>
-              <div className="flex flex-col sm:flex-row gap-4">
-                <Link to="/register" className="btn-primary text-lg px-8 py-4">
-                  Start Planning Free <ArrowRight className="w-5 h-5" />
-                </Link>
-                <div className="flex items-center gap-3 px-6 py-4 rounded-2xl border border-gray-200 bg-white/50 cursor-pointer hover:bg-white transition-colors">
-                  <div className="flex -space-x-2">
-                    {[1, 2, 3].map(i => (
-                      <div key={i} className="w-8 h-8 rounded-full border-2 border-white bg-gray-200 overflow-hidden">
-                        <img src={`https://i.pravatar.cc/100?img=${i + 10}`} alt="User" />
-                      </div>
-                    ))}
-                  </div>
-                  <div className="text-sm font-medium">
-                    <span className="font-bold">2,000+</span> shared trips
-                  </div>
-                </div>
-              </div>
             </motion.div>
 
             <motion.div
-              className="relative"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, ease: "easeOut" }}
+              className="relative h-[300px] max-w-2xl sm:h-[360px] lg:h-[420px] lg:max-w-none"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
             >
-              {/* Dashboard Preview Mockup */}
-              <div className="relative z-10 p-4 bg-white rounded-[2rem] shadow-2xl border border-gray-100 transform rotate-1 lg:rotate-3 hover:rotate-0 transition-transform duration-700">
-                <div className="bg-gray-50 rounded-2xl overflow-hidden aspect-[4/3] relative">
-                  <div className="p-6">
-                    <div className="flex justify-between items-center mb-8">
-                      <div className="h-4 w-32 bg-gray-200 rounded-full" />
-                      <div className="h-8 w-8 bg-primary/20 rounded-lg" />
-                    </div>
-                    <div className="grid grid-cols-3 gap-4 mb-8">
-                      <div className="h-24 bg-white rounded-xl shadow-sm border border-gray-100 p-3">
-                        <div className="w-8 h-8 rounded-lg bg-secondary/20 mb-3" />
-                        <div className="h-2 w-full bg-gray-100 rounded" />
-                      </div>
-                      <div className="h-24 bg-white rounded-xl shadow-sm border border-gray-100 p-3">
-                        <div className="w-8 h-8 rounded-lg bg-primary/20 mb-3" />
-                        <div className="h-2 w-full bg-gray-100 rounded" />
-                      </div>
-                      <div className="h-24 bg-white rounded-xl shadow-sm border border-gray-100 p-3">
-                        <div className="w-8 h-8 rounded-lg bg-accent/20 mb-3" />
-                        <div className="h-2 w-full bg-gray-100 rounded" />
-                      </div>
-                    </div>
-                    <div className="space-y-4">
-                      <div className="h-40 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-                        <div className="flex items-center gap-3 mb-4">
-                          <div className="w-10 h-10 rounded-full bg-gray-100" />
-                          <div className="grow space-y-2">
-                            <div className="h-3 w-1/3 bg-gray-200 rounded" />
-                            <div className="h-2 w-1/2 bg-gray-100 rounded" />
-                          </div>
-                        </div>
-                        <div className="h-2 w-full bg-gray-100 rounded mb-2" />
-                        <div className="h-2 w-4/5 bg-gray-100 rounded" />
-                      </div>
-                    </div>
+              <svg
+                className="absolute inset-0 h-full w-full overflow-visible"
+                viewBox="0 0 600 420"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Animated route from your starting point to your planned destination"
+              >
+                <defs>
+                  <linearGradient id="journey-route-gradient" x1="0" y1="1" x2="1" y2="0">
+                    <stop offset="0%" stopColor="#7dd3fc" />
+                    <stop offset="100%" stopColor="#a7f3d0" />
+                  </linearGradient>
+                </defs>
+                <motion.path
+                  d="M 62 340 C 125 118, 280 120, 292 222 S 438 362, 540 72"
+                  fill="none"
+                  stroke="url(#journey-route-gradient)"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeDasharray="8 12"
+                  animate={prefersReducedMotion ? {} : { strokeDashoffset: [0, -40] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "linear" }}
+                />
+                <circle cx="62" cy="340" r="8" fill="#7dd3fc" />
+                <circle cx="540" cy="72" r="9" fill="#a7f3d0" />
+                {!prefersReducedMotion ? (
+                  <path d="M -10 -7 L 11 0 L -10 7 L -5 0 Z" fill="#ffffff" stroke="#38bdf8" strokeWidth="2">
+                    <animateMotion
+                      dur="6s"
+                      repeatCount="indefinite"
+                      rotate="auto"
+                      path="M 62 340 C 125 118, 280 120, 292 222 S 438 362, 540 72"
+                    />
+                  </path>
+                ) : (
+                  <circle cx="292" cy="222" r="7" fill="#ffffff" stroke="#38bdf8" strokeWidth="3" />
+                )}
+              </svg>
+
+              <div className="absolute right-0 top-2 rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-3 text-white shadow-xl backdrop-blur-md sm:right-4 sm:top-12 sm:px-5 sm:py-4">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-xl bg-emerald-200/15 p-3 text-emerald-200"><MapPin className="h-5 w-5" /></div>
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-100/70 sm:text-xs">Planned destination</p>
+                    <p className="mt-1 text-base font-bold sm:text-lg">Your next stop</p>
                   </div>
-                  {/* Floating Elements */}
-                  <div className="absolute top-1/2 -right-10 glass p-4 rounded-2xl shadow-xl w-48 animate-float">
-                    <div className="text-xs font-bold text-primary mb-2">HOTEL BOOKED</div>
-                    <div className="text-sm font-bold truncate">Grand Resort Paris</div>
-                    <div className="flex mt-2">
-                      {[1, 2, 3, 4, 5].map(i => <Star key={i} className="w-3 h-3 text-accent fill-accent" />)}
-                    </div>
-                  </div>
-                  <div className="absolute bottom-10 -left-10 glass p-4 rounded-2xl shadow-xl w-52 animate-float [animation-delay:1.5s]">
-                    <div className="text-xs font-bold text-secondary mb-2">LOCATION PINNED</div>
-                    <div className="flex items-center gap-2">
-                      <div className="w-3 h-3 rounded-full bg-secondary" />
-                      <div className="text-sm font-bold">Eiffel Tower, 10:00 AM</div>
-                    </div>
+                </div>
+              </div>
+              <div className="absolute bottom-2 left-0 rounded-2xl border border-white/20 bg-slate-950/55 px-4 py-3 text-white shadow-xl backdrop-blur-md sm:bottom-8 sm:left-4 sm:px-5 sm:py-4">
+                <div className="flex items-center gap-3">
+                  <Globe className="h-5 w-5 text-sky-200" />
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-sky-100/70 sm:text-xs">Your starting point</p>
+                    <p className="mt-1 text-base font-bold sm:text-lg">From your place</p>
                   </div>
                 </div>
               </div>
@@ -185,11 +262,11 @@ export const Landing = () => {
       </section>
 
       {/* Features Section */}
-      <section id="features" className="py-32 bg-white relative overflow-hidden">
+      <section id="features" className="relative z-10 scroll-mt-28 overflow-hidden bg-transparent py-32">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-24">
-            <h2 className="text-4xl md:text-5xl font-extrabold text-text-main mb-6">Built for the modern traveler</h2>
-            <p className="text-lg text-text-muted max-w-2xl mx-auto italic">Everything you need to organize your journey, all in one premium interface.</p>
+            <h2 className="mb-6 text-4xl font-extrabold text-white drop-shadow-lg md:text-5xl">Built for the modern traveler</h2>
+            <p className="mx-auto max-w-2xl text-lg italic text-white/80 drop-shadow">Everything you need to organize your journey, all in one premium interface.</p>
           </div>
 
           <motion.div
@@ -203,134 +280,112 @@ export const Landing = () => {
               <motion.div
                 key={idx}
                 variants={itemVariants}
-                className="card-premium p-8 group"
+                className="group rounded-3xl border border-white/15 bg-slate-950/35 p-8 text-white shadow-xl backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-slate-950/50"
               >
-                <div className="w-14 h-14 bg-primary/5 text-primary rounded-2xl flex items-center justify-center mb-6 group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-300/15 text-sky-200 transition-all duration-300 group-hover:bg-sky-300 group-hover:text-slate-950">
                   {feature.icon}
                 </div>
-                <h3 className="text-xl font-bold text-text-main mb-4">{feature.title}</h3>
-                <p className="text-text-muted leading-relaxed text-sm">{feature.description}</p>
+                <h3 className="mb-4 text-xl font-bold text-white">{feature.title}</h3>
+                <p className="text-sm leading-relaxed text-white/75">{feature.description}</p>
               </motion.div>
             ))}
           </motion.div>
         </div>
       </section>
 
-      {/* Benefits / Social Proof */}
-      <section className="py-24 px-6 bg-background">
-        <div className="max-w-7xl mx-auto">
-          <div className="glass p-12 rounded-[3rem] border-white relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-64 h-64 bg-secondary/10 rounded-full blur-3xl -m-32" />
-            <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-12 text-center md:text-left">
-              <div>
-                <h2 className="text-3xl md:text-4xl font-bold mb-4">Enterprise-grade reliability</h2>
-                <p className="text-text-muted text-lg max-w-md">We use the same technology powering top logistics firms to ensure your trip is perfectly optimized.</p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-12 opacity-40 grayscale group hover:grayscale-0 transition-all duration-500">
-                <div className="text-2xl font-black">AIRBNB</div>
-                <div className="text-2xl font-black">EXPEDIA</div>
-                <div className="text-2xl font-black">TRIPADVISOR</div>
-                <div className="text-2xl font-black">BOOKING</div>
-              </div>
-            </div>
+      {/* How it works */}
+      <section id="how-it-works" className="relative z-10 scroll-mt-28 bg-transparent px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="mb-16 text-center">
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-sky-200">A simpler way to plan</p>
+            <h2 className="mb-5 text-4xl font-extrabold text-white drop-shadow-lg md:text-5xl">How it works</h2>
+            <p className="mx-auto max-w-2xl text-lg text-white/75 drop-shadow">
+              A few thoughtful choices turn your travel idea into a clear plan you can make your own.
+            </p>
           </div>
+
+          <motion.div
+            className="grid gap-6 md:grid-cols-3"
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            {planningSteps.map((step) => (
+              <motion.article
+                key={step.number}
+                variants={itemVariants}
+                className="rounded-3xl border border-white/15 bg-slate-950/40 p-8 text-white shadow-xl backdrop-blur-sm sm:p-10"
+              >
+                <div className="mb-8 flex items-center justify-between">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-300/15 text-sky-200">
+                    {step.icon}
+                  </div>
+                  <span className="text-sm font-bold tracking-[0.2em] text-white/45">{step.number}</span>
+                </div>
+                <h3 className="mb-3 text-2xl font-bold text-white">{step.title}</h3>
+                <p className="leading-relaxed text-white/75">{step.description}</p>
+              </motion.article>
+            ))}
+          </motion.div>
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section id="testimonials" className="py-32 px-6">
+      {/* Team */}
+      <section id="about-us" className="relative z-10 scroll-mt-28 bg-transparent px-6 py-32">
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-3 gap-8">
-            {[
-              { name: "Sarah Jenkins", role: "Digital Nomad", text: "Finally, a travel tool that feels like it belongs in 2024. The AI itinerary was spot on and saved me hours.", color: "bg-primary/10" },
-              { name: "Michael Chen", role: "Frequent Flyer", text: "The route optimization is real. I saw more of Tokyo in 3 days than I did in a week last time.", color: "bg-secondary/10" },
-              { name: "Elena Rodriguez", role: "Adventure Blogger", text: "Clean, fast, and beautiful. It's the Notion of travel planning. I recommend it to all my readers.", color: "bg-accent/10" },
-            ].map((t, i) => (
+          <div className="mb-16 text-center">
+            <p className="mb-4 text-xs font-bold uppercase tracking-[0.24em] text-sky-200">The people behind the planner</p>
+            <h2 className="mb-5 text-4xl font-extrabold text-white drop-shadow-lg md:text-5xl">About Us</h2>
+            <p className="mx-auto max-w-2xl text-lg text-white/75 drop-shadow">
+              Three perspectives, one shared goal: making every journey easier to imagine and plan.
+            </p>
+          </div>
+
+          <motion.div
+            className="grid gap-8 md:grid-cols-3"
+            variants={containerVariants}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true }}
+          >
+            {teamMembers.map((member) => (
               <motion.div
-                key={i}
-                className={`card-premium p-10 ${t.color} border-none`}
-                whileHover={{ y: -10 }}
+                key={member.initials}
+                variants={itemVariants}
+                className="group relative overflow-hidden rounded-3xl border border-white/15 bg-slate-950/40 p-8 text-white shadow-xl backdrop-blur-sm transition duration-300 hover:-translate-y-1 hover:bg-slate-950/55 sm:p-10"
               >
-                <div className="flex gap-1 mb-6">
-                  {[1, 2, 3, 4, 5].map(s => <Star key={s} className="w-4 h-4 text-accent fill-accent" />)}
-                </div>
-                <p className="text-lg font-medium text-text-main mb-8 leading-relaxed">"{t.text}"</p>
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-white shadow-sm" />
-                  <div>
-                    <div className="font-bold">{t.name}</div>
-                    <div className="text-xs text-text-muted uppercase tracking-widest">{t.role}</div>
+                <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-sky-300/10 blur-2xl transition group-hover:bg-emerald-200/15" />
+                <div className="relative z-10">
+                  <div className="mb-8 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-200 to-emerald-200 text-xl font-extrabold tracking-wide text-slate-950 shadow-lg shadow-sky-950/20">
+                    {member.initials}
                   </div>
+                  <p className="mb-3 text-xs font-bold uppercase tracking-[0.18em] text-sky-200">Travel, thoughtfully planned</p>
+                  <h3 className="mb-4 text-2xl font-bold text-white">{member.name}</h3>
+                  <p className="leading-relaxed text-white/75">{member.description}</p>
                 </div>
               </motion.div>
             ))}
-          </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-32 px-6">
-        <div className="max-w-5xl mx-auto">
-          <div className="relative glass-dark p-16 md:p-24 rounded-[3.5rem] overflow-hidden text-center text-white shadow-2xl">
-            <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/20 rounded-full blur-[120px] -mr-64 -mt-64" />
-            <div className="absolute bottom-0 left-0 w-[300px] h-[300px] bg-accent/10 rounded-full blur-[100px] -ml-32 -mb-32" />
-
-            <div className="relative z-10">
-              <h2 className="text-5xl md:text-6xl font-extrabold mb-8 tracking-tight italic">Your next story <br /> starts here.</h2>
-              <p className="text-white/60 text-xl mb-12 max-w-xl mx-auto">Join 10,000+ travelers planning their dream trips today.</p>
-              <Link to="/register" className="btn-primary py-5 px-12 text-xl hover:scale-105 inline-flex">
-                Create My Itinerary
-              </Link>
-            </div>
+      {/* Contact and social links */}
+      <footer id="contact-us" className="relative z-10 scroll-mt-28 border-t border-white/15 bg-slate-950/30 px-6 py-10 text-white backdrop-blur-sm">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-8 text-center sm:flex-row sm:text-left">
+          <div>
+            <h2 className="mb-2 text-2xl font-bold">Contact Us</h2>
+            <p className="text-sm text-white/70">Questions or ideas? Follow along and say hello.</p>
           </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-gray-100 py-16 px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid md:grid-cols-4 gap-12 mb-16">
-            <div className="col-span-2">
-              <div className="flex items-center space-x-2 mb-6">
-                <Globe className="w-6 h-6 text-primary" />
-                <span className="text-2xl font-bold text-text-main uppercase tracking-tighter">TravelPlanner</span>
-              </div>
-              <p className="text-text-muted max-w-sm leading-relaxed mb-6">
-                Reimagining travel planning through artificial intelligence. Built for explorers who value their time.
-              </p>
-              <div className="flex gap-4">
-                {['T', 'I', 'F', 'L'].map(i => (
-                  <div key={i} className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer border border-gray-100 font-bold">
-                    {i}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div>
-              <h4 className="font-bold mb-6 text-sm uppercase tracking-widest text-text-main">Product</h4>
-              <ul className="space-y-4">
-                <li><a href="#" className="nav-link text-sm">Features</a></li>
-                <li><a href="#" className="nav-link text-sm">Dashboard</a></li>
-                <li><a href="#" className="nav-link text-sm">Enterprise</a></li>
-                <li><a href="#" className="nav-link text-sm">Updates</a></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-bold mb-6 text-sm uppercase tracking-widest text-text-main">Company</h4>
-              <ul className="space-y-4">
-                <li><a href="#" className="nav-link text-sm">About Us</a></li>
-                <li><a href="#" className="nav-link text-sm">Blog</a></li>
-                <li><a href="#" className="nav-link text-sm">Contact</a></li>
-                <li><a href="#" className="nav-link text-sm">Careers</a></li>
-              </ul>
-            </div>
-          </div>
-          <div className="pt-8 border-t border-gray-50 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-text-muted">
-            <p>© 2024 TravelPlanner AI. Built with precision for the modern explorer.</p>
-            <div className="flex gap-8">
-              <a href="#" className="hover:text-primary">Privacy</a>
-              <a href="#" className="hover:text-primary">Terms</a>
-              <a href="#" className="hover:text-primary">Cookies</a>
+          <div className="flex flex-col items-center gap-3 sm:items-end">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-200">Follow us</p>
+            <div className="flex items-center gap-3">
+              <a href="https://www.instagram.com/" target="_blank" rel="noreferrer" aria-label="Instagram" className="rounded-full border border-white/20 bg-white/10 p-3 text-white transition hover:border-pink-200/60 hover:bg-pink-300/15 hover:text-pink-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-200">
+                <Instagram className="h-5 w-5" />
+              </a>
+              <a href="https://www.facebook.com/" target="_blank" rel="noreferrer" aria-label="Facebook" className="rounded-full border border-white/20 bg-white/10 p-3 text-white transition hover:border-sky-200/60 hover:bg-sky-300/15 hover:text-sky-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200">
+                <Facebook className="h-5 w-5" />
+              </a>
             </div>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { tripsAPI } from '../services/api'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -25,6 +25,8 @@ import {
 import { Sidebar } from '../components/Sidebar'
 import { TopBar } from '../components/TopBar'
 import { getPlaceImage } from '../utils/placeImages'
+import { SteamTrainTransition } from '../components/SteamTrainTransition'
+import { downloadItineraryPDF } from '../utils/itineraryPdf'
 
 export const TripView = () => {
   const { tripId } = useParams()
@@ -35,6 +37,22 @@ export const TripView = () => {
   const [generating, setGenerating] = useState(false)
   const [expandedDay, setExpandedDay] = useState(1)
   const [error, setError] = useState('')
+  const [origin, setOrigin] = useState(() => localStorage.getItem(`trip-origin-${tripId}`) || '')
+  const [originDraft, setOriginDraft] = useState('')
+  const [originPromptOpen, setOriginPromptOpen] = useState(false)
+  const [transitionPhase, setTransitionPhase] = useState(null)
+  const [generationFinished, setGenerationFinished] = useState(false)
+  const transitionLock = useRef(false)
+
+  useEffect(() => {
+    setOrigin(localStorage.getItem(`trip-origin-${tripId}`) || '')
+  }, [tripId])
+
+  useEffect(() => {
+    if (transitionPhase === 'covered' && generationFinished) {
+      setTransitionPhase('reveal')
+    }
+  }, [transitionPhase, generationFinished])
 
   useEffect(() => {
     fetchTripData()
@@ -61,8 +79,22 @@ export const TripView = () => {
   }
 
   const generateItinerary = async () => {
+    if (transitionLock.current || generating || transitionPhase) return
+    if (!origin.trim()) {
+      setOriginDraft('')
+      setOriginPromptOpen(true)
+      return
+    }
+    await beginItineraryGeneration()
+  }
+
+  const beginItineraryGeneration = async () => {
+    if (transitionLock.current) return
+    transitionLock.current = true
     setGenerating(true)
     setError('')
+    setGenerationFinished(false)
+    setTransitionPhase('crossing')
     try {
       const response = await tripsAPI.generateItinerary(tripId)
       setItinerary(response.data)
@@ -70,19 +102,23 @@ export const TripView = () => {
       setError(err.response?.data?.detail || 'Failed to generate itinerary')
     } finally {
       setGenerating(false)
+      setGenerationFinished(true)
     }
+  }
+
+  const confirmOrigin = async (event) => {
+    event.preventDefault()
+    const cleanOrigin = originDraft.trim()
+    if (!cleanOrigin) return
+    setOrigin(cleanOrigin)
+    localStorage.setItem(`trip-origin-${tripId}`, cleanOrigin)
+    setOriginPromptOpen(false)
+    await beginItineraryGeneration()
   }
 
   const exportPDF = () => {
     if (!itinerary) return
-    const content = `${itinerary.destination} Itinerary\n...\n`
-    const element = document.createElement('a')
-    element.setAttribute('href', 'data:text/plain;charset=utf-8,' + encodeURIComponent(content))
-    element.setAttribute('download', `${itinerary.destination}-itinerary.txt`)
-    element.style.display = 'none'
-    document.body.appendChild(element)
-    element.click()
-    document.body.removeChild(element)
+    downloadItineraryPDF(trip, itinerary)
   }
 
   if (loading) {
@@ -104,6 +140,13 @@ export const TripView = () => {
 
   return (
     <div className="min-h-screen bg-background flex">
+      {transitionPhase && (
+        <SteamTrainTransition
+          phase={transitionPhase}
+          onCovered={() => setTransitionPhase((phase) => phase === 'crossing' ? 'covered' : phase)}
+          onRevealed={() => { transitionLock.current = false; setTransitionPhase(null) }}
+        />
+      )}
       <Sidebar />
       <main className="flex-1 ml-72 min-h-screen relative">
         <TopBar />
@@ -188,6 +231,22 @@ export const TripView = () => {
                 </div>
               </div>
 
+              <button
+                type="button"
+                onClick={() => navigate('/explore')}
+                className="w-full rounded-2xl border border-primary/20 bg-white px-5 py-4 text-left text-sm font-bold text-primary transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg"
+              >
+                <span className="flex items-center justify-between">Back to Destinations <ArrowLeft className="h-4 w-4" /></span>
+              </button>
+
+              {origin && (
+                <div className="card-premium p-6">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-text-muted mb-2">Starting point</p>
+                  <p className="text-sm font-bold text-text-main flex items-center gap-2"><MapPin className="w-4 h-4 text-primary" />{origin}</p>
+                  <p className="mt-3 text-xs leading-relaxed text-text-muted">Route distance, flight time, coordinates, and airfare need a map or flight data source. This local planner does not currently provide those figures.</p>
+                </div>
+              )}
+
               {itinerary && (
                 <div className="card-premium p-6 bg-gradient-to-br from-primary to-primary-dark text-white border-none relative overflow-hidden group">
                   <div className="absolute top-0 right-0 w-32 h-32 bg-white/20 rounded-full blur-3xl -m-10 group-hover:scale-110 transition-transform duration-700" />
@@ -212,12 +271,13 @@ export const TripView = () => {
                   <p className="text-text-muted text-lg max-w-sm mx-auto mb-10">Our AI engine is ready to draft a personalized minute-by-minute plan for your {trip.destination} adventure.</p>
                   <button
                     onClick={generateItinerary}
-                    disabled={generating}
+                    disabled={generating || Boolean(transitionPhase)}
                     className="btn-primary py-4 px-12 text-lg mx-auto"
                   >
                     {generating ? <Loader className="w-5 h-5 animate-spin mr-2" /> : <Sparkles className="w-5 h-5 mr-2" />}
                     {generating ? 'Building your map...' : 'Generate Itinerary'}
                   </button>
+                  {error && <p role="alert" className="mt-5 text-sm font-semibold text-red-600">{error}</p>}
                 </div>
               ) : (
                 <div className="space-y-6">
@@ -293,6 +353,36 @@ export const TripView = () => {
           </div>
         </div>
       </main>
+
+      <AnimatePresence>
+        {originPromptOpen && (
+          <motion.div
+            className="fixed inset-0 z-[150] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onMouseDown={(event) => { if (event.target === event.currentTarget) setOriginPromptOpen(false) }}
+          >
+            <motion.form
+              onSubmit={confirmOrigin}
+              className="w-full max-w-md rounded-[2rem] bg-white p-7 shadow-2xl sm:p-9"
+              initial={{ opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.98 }}
+            >
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary"><MapPin className="h-6 w-6" /></div>
+              <h2 className="text-2xl font-extrabold text-text-main">Where are you starting from?</h2>
+              <p className="mt-2 text-sm leading-relaxed text-text-muted">Add your departure city before we reveal your destination details and build the itinerary.</p>
+              <label htmlFor="trip-origin" className="mt-6 mb-2 block text-xs font-black uppercase tracking-widest text-text-muted">Departure city</label>
+              <input
+                id="trip-origin" autoFocus value={originDraft} onChange={(event) => setOriginDraft(event.target.value)}
+                placeholder="e.g. Hyderabad, India" required maxLength={100}
+                className="w-full rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 font-semibold text-text-main outline-none transition focus:border-primary focus:ring-4 focus:ring-primary/10"
+              />
+              <div className="mt-6 flex gap-3">
+                <button type="button" onClick={() => setOriginPromptOpen(false)} className="flex-1 rounded-2xl border border-gray-200 px-4 py-3 font-bold text-text-muted transition hover:bg-gray-50">Cancel</button>
+                <button type="submit" className="btn-primary flex-1 justify-center px-4 py-3"><Sparkles className="h-4 w-4" /> Continue</button>
+              </div>
+            </motion.form>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

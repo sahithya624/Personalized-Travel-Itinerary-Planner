@@ -1,7 +1,7 @@
 """Trip and itinerary routes."""
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, status, Depends
 from app.utils.auth import get_current_user_id
 from app.services.history import get_history_service
@@ -23,6 +23,39 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
 
+
+# ============================================================
+# IMPORTANT: Static routes MUST come BEFORE parameterized routes
+# Otherwise FastAPI will match "user" as a trip_id
+# ============================================================
+
+@router.get("/user/saved-places")
+async def get_saved_places(current_user_id: str = Depends(get_current_user_id)):
+    """Get all saved places for the user."""
+    try:
+        itinerary_service = get_itinerary_service()
+        places = await itinerary_service.get_user_saved_places(current_user_id)
+        return places
+    except Exception as e:
+        logger.error(f"Error fetching saved places: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to fetch saved places")
+
+
+@router.get("/user/history")
+async def get_history(current_user_id: str = Depends(get_current_user_id)):
+    """Get user action history."""
+    try:
+        history_service = get_history_service()
+        history = await history_service.get_user_history(current_user_id)
+        return history
+    except Exception as e:
+        logger.error(f"Error fetching history: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to fetch history")
+
+
+# ============================================================
+# Main trip CRUD routes
+# ============================================================
 
 @router.post("", response_model=TripResponse)
 async def create_trip(
@@ -58,6 +91,22 @@ async def create_trip(
         raise HTTPException(status_code=500, detail=f"Failed to create trip: {str(e)}")
 
 
+@router.get("", response_model=list[TripResponse])
+async def list_trips(current_user_id: str = Depends(get_current_user_id)):
+    """List all user trips."""
+    try:
+        trip_service = get_trip_service()
+        trips = await trip_service.get_user_trips(current_user_id)
+        return trips
+    except Exception as e:
+        logger.error(f"List trips error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Failed to list trips")
+
+
+# ============================================================
+# Parameterized routes (MUST come AFTER static routes)
+# ============================================================
+
 @router.get("/{trip_id}", response_model=TripResponse)
 async def get_trip(trip_id: str, current_user_id: str = Depends(get_current_user_id)):
     """Get trip details."""
@@ -70,18 +119,6 @@ async def get_trip(trip_id: str, current_user_id: str = Depends(get_current_user
     except Exception as e:
         logger.error(f"Get trip error: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to get trip")
-
-
-@router.get("", response_model=list[TripResponse])
-async def list_trips(current_user_id: str = Depends(get_current_user_id)):
-    """List all user trips."""
-    try:
-        trip_service = get_trip_service()
-        trips = await trip_service.get_user_trips(current_user_id)
-        return trips
-    except Exception as e:
-        logger.error(f"List trips error: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to list trips")
 
 
 @router.delete("/{trip_id}")
@@ -103,6 +140,8 @@ async def delete_trip(trip_id: str, current_user_id: str = Depends(get_current_u
         )
         
         return {"message": "Trip deleted successfully"}
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Delete trip error: {str(e)}")
         raise HTTPException(status_code=500, detail="Failed to delete trip")
@@ -153,10 +192,12 @@ async def generate_itinerary(trip_id: str, current_user_id: str = Depends(get_cu
         total_cost = 0.0
 
         if "days" in parsed:
-            for day_data in parsed["days"]:
+            for day_data in parsed["days"][:duration_days]:
+                day_number = len(days) + 1
+                day_date = (start.date() + timedelta(days=day_number - 1)).isoformat()
                 day_itinerary = DayItinerary(
-                    day=day_data.get("day", len(days) + 1),
-                    date=trip.start_date,  # Would be computed in real scenario
+                    day=day_number,
+                    date=day_date,
                     morning=day_data.get("morning", ""),
                     afternoon=day_data.get("afternoon", ""),
                     evening=day_data.get("evening", ""),
@@ -217,6 +258,9 @@ async def get_itinerary(trip_id: str, current_user_id: str = Depends(get_current
 
         return itinerary
 
+    except HTTPException:
+        # Re-raise HTTP exceptions as-is (including 404)
+        raise
     except NotFoundError:
         raise HTTPException(status_code=404, detail="Itinerary not found")
     except Exception as e:
@@ -225,27 +269,3 @@ async def get_itinerary(trip_id: str, current_user_id: str = Depends(get_current
             status_code=500, 
             detail=f"Internal Server Error: {type(e).__name__}: {str(e)}"
         )
-
-
-@router.get("/user/saved-places")
-async def get_saved_places(current_user_id: str = Depends(get_current_user_id)):
-    """Get all saved places for the user."""
-    try:
-        itinerary_service = get_itinerary_service()
-        places = await itinerary_service.get_user_saved_places(current_user_id)
-        return places
-    except Exception as e:
-        logger.error(f"Error fetching saved places: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to fetch saved places")
-
-
-@router.get("/user/history")
-async def get_history(current_user_id: str = Depends(get_current_user_id)):
-    """Get user action history."""
-    try:
-        history_service = get_history_service()
-        history = await history_service.get_user_history(current_user_id)
-        return history
-    except Exception as e:
-        logger.error(f"Error fetching history: {str(e)}")
-        raise HTTPException(status_code=500, detail="Failed to fetch history")

@@ -1,8 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
 
 * {
   margin: 0;
@@ -12,6 +12,93 @@
 
 html {
   scroll-behavior: smooth;
+}
+
+#root,
+.app-shell {
+  min-height: 100vh;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.app-content {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.app-content > * {
+  flex: 1 0 auto;
+}
+
+/* Page templates previously reserved a full viewport before the beach strip. */
+.app-content .min-h-screen {
+  min-height: 0 !important;
+}
+
+@media (min-width: 768px) {
+  .app-shell-with-beach .app-content .md\:min-h-screen {
+    min-height: calc(100vh - 150px) !important;
+  }
+}
+
+.airplane-cursor {
+  position: fixed;
+  z-index: 10000;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 3px 5px rgba(23, 68, 97, .3));
+  will-change: transform, opacity;
+  transition: opacity 120ms ease;
+}
+
+.airplane-cursor span {
+  position: absolute;
+  left: -7px;
+  top: 14px;
+  width: 9px;
+  height: 2px;
+  border-radius: 99px;
+  background: rgba(91, 169, 208, .55);
+}
+
+body.airplane-cursor-enabled,
+body.airplane-cursor-enabled * {
+  cursor: none !important;
+}
+
+body.airplane-cursor-enabled input,
+body.airplane-cursor-enabled textarea,
+body.airplane-cursor-enabled [contenteditable="true"] {
+  cursor: text !important;
+}
+
+@media (pointer: coarse) {
+  .airplane-cursor { display: none; }
+}
+
+.journey-transition-cloud {
+  border-radius: 48% 52% 44% 56% / 55% 44% 56% 45%;
+  background:
+    radial-gradient(ellipse at 28% 58%, rgba(255, 255, 255, 0.98) 0 16%, transparent 42%),
+    radial-gradient(ellipse at 48% 38%, rgba(255, 255, 255, 0.99) 0 22%, transparent 48%),
+    radial-gradient(ellipse at 70% 56%, rgba(248, 252, 255, 0.97) 0 20%, transparent 46%),
+    radial-gradient(ellipse at 48% 72%, rgba(224, 242, 254, 0.96) 0 18%, transparent 45%),
+    linear-gradient(135deg, rgba(240, 249, 255, 0.86), rgba(255, 255, 255, 0.97) 48%, rgba(224, 242, 254, 0.82));
+  filter: drop-shadow(0 20px 55px rgba(14, 116, 144, 0.16));
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }
 
 body {

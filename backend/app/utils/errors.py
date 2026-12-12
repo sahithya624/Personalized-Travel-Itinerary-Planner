@@ -51,6 +51,13 @@ class AuthenticationError(AppException):
         super().__init__(message, error_code, 401)
 
 
+class ServiceUnavailableError(AppException):
+    """An upstream service required by the request is unavailable."""
+
+    def __init__(self, message: str = "A required service is unavailable", error_code: str = "SERVICE_UNAVAILABLE"):
+        super().__init__(message, error_code, 503)
+
+
 class NotFoundError(AppException):
     """Resource not found error."""
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { History, Clock, FileText, Calendar, PlusCircle, ArrowRight, Activity, Trash2, Search, Filter } from 'lucide-react'
 import { tripsAPI } from '../services/api'
@@ -6,6 +7,7 @@ import { Sidebar } from '../components/Sidebar'
 import { TopBar } from '../components/TopBar'
 
 export const TripHistory = () => {
+    const navigate = useNavigate()
     const [history, setHistory] = useState([])
     const [loading, setLoading] = useState(true)
 
@@ -90,7 +92,10 @@ export const TripHistory = () => {
                             <div className="absolute left-6 top-0 bottom-0 w-px bg-gray-100 hidden sm:block" />
 
                             <div className="space-y-8">
-                                {history.map((log, idx) => (
+                                {history.map((log, idx) => {
+                                    const tripId = log.details?.trip_id || (log.entity_type === 'trip' ? log.entity_id : null)
+                                    const canOpenTrip = Boolean(tripId) && ['CREATE_TRIP', 'GENERATE_ITINERARY'].includes(log.action)
+                                    return (
                                     <motion.div
                                         key={log.id}
                                         initial={{ opacity: 0, x: -20 }}
@@ -120,9 +125,16 @@ export const TripHistory = () => {
                                                     </div>
                                                 </div>
 
-                                                <button className="flex items-center gap-2 text-primary text-xs font-black uppercase tracking-widest hover:translate-x-1 transition-transform group-hover:opacity-100 opacity-0">
-                                                    Details <ArrowRight className="w-4 h-4" />
-                                                </button>
+                                                {canOpenTrip && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(`/trip/${encodeURIComponent(tripId)}`)}
+                                                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-primary text-xs font-black uppercase tracking-widest transition hover:translate-x-1 hover:bg-primary/5"
+                                                        aria-label={`View generated itinerary for ${log.details?.destination || 'this trip'}`}
+                                                    >
+                                                        Details <ArrowRight className="w-4 h-4" />
+                                                    </button>
+                                                )}
                                             </div>
 
                                             {log.details && Object.keys(log.details).length > 0 && (
@@ -137,7 +149,8 @@ export const TripHistory = () => {
                                             )}
                                         </div>
                                     </motion.div>
-                                ))}
+                                    )
+                                })}
                             </div>
                         </div>
                     )}

@@ -2,6 +2,10 @@
 
 A production-ready AI-powered travel planning platform that generates personalized day-by-day itineraries using advanced language models and prompt engineering.
 
+## Run locally
+
+The current local setup uses SQLite and a built in itinerary generator. Supabase and hosted AI credentials are not required. Follow [SETUP.md](SETUP.md) to start the backend and frontend.
+
 ## 🌟 Key Features
 
 - **AI-Powered Itinerary Generation**: Uses free/open LLMs (Groq, HuggingFace, Ollama) to create personalized travel plans
@@ -9,7 +13,7 @@ A production-ready AI-powered travel planning platform that generates personaliz
 - **Budget Tracking**: Real-time cost estimation and budget optimization
 - **Personalized Recommendations**: Deep personalization based on travel style, interests, and constraints
 - **Beautiful Modern UI**: Premium, responsive design with smooth animations
-- **User Authentication**: Secure JWT-based auth with Supabase
+- **User Authentication**: Secure JWT-based authentication with local SQLite storage
 - **Trip Management**: Create, save, edit, and share itineraries
 - **Export Functionality**: Download itineraries as PDF/text
 

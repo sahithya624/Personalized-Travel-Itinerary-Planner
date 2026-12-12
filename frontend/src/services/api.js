@@ -88,11 +88,6 @@ export const tripsAPI = {
       params: { user_id: getUserId() },
     }),
 
-  getSavedPlaces: () =>
-    api.get('/trips/user/saved-places', {
-      params: { user_id: getUserId() },
-    }),
-
   getHistory: () =>
     api.get('/trips/user/history', {
       params: { user_id: getUserId() },

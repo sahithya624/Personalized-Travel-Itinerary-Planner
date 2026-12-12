@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+const configuredApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// This FastAPI app mounts routes at /auth and /trips (without an /api prefix).
+const API_BASE_URL = configuredApiUrl.replace(/\/api\/?$/i, '').replace(/\/$/, '')
 
 const api = axios.create({
   baseURL: API_BASE_URL,

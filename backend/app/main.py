@@ -21,16 +21,22 @@ app = FastAPI(
 
 # Get settings
 settings = get_settings()
+configured_frontend_origins = [
+    origin.strip().rstrip("/")
+    for origin in settings.frontend_url.split(",")
+    if origin.strip()
+]
+allowed_origins = list(dict.fromkeys([
+    *configured_frontend_origins,
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "https://personalized-travel-itinerary-plann.vercel.app",
+]))
 
 # Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.frontend_url, 
-        "http://localhost:3000", 
-        "http://localhost:5173",
-        "https://personalized-travel-itinerary-plann.vercel.app"
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
